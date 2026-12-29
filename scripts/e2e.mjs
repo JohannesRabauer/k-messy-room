@@ -82,7 +82,15 @@ async function versus() {
   const [host, code] = await open('Gina');
   const [hugo, ida, jan] = await Promise.all(['Hugo', 'Ida', 'Jan'].map(n => join(n, code))), all = [host, hugo, ida, jan];
   await until(host, people(4));
-  await host.click('text=Versus'); await host.click('text="Start"');
+  await host.click('text=Versus');
+  ok('versus: the chosen mode is marked for everybody', (await Promise.all(all.map(p => until(p, "document.querySelector('.modes [aria-pressed=true]')?.textContent.startsWith('Versus')")))).every(Boolean));
+  const fits = () => { const c = document.querySelector('.bigcode'); return c.scrollWidth <= c.clientWidth; };
+  await host.setViewportSize({ width: 320, height: 640 });
+  ok('the room code is readable on a very narrow phone', await host.evaluate(fits));
+  await host.setViewportSize({ width: 360, height: 640 });
+  ok('the room code is readable on a narrow phone', await host.evaluate(fits));
+  await host.screenshot({ path: '.shots/lobby.png' });
+  await host.click('text="Start"');
   ok('versus: the round starts on four devices', (await Promise.all(all.map(p => until(p, "game.phase === 'race'")))).every(Boolean));
   const rooms = await Promise.all(all.map(p => p.evaluate(() => JSON.stringify([game.state.seed, game.state.items]))));
   ok('versus: everybody has the same mess', new Set(rooms).size === 1);
