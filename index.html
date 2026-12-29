@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Messy Room</title>
+<script>if ((navigator.language || '').toLowerCase().startsWith('de')) { document.title = 'Chaos im Kinderzimmer'; document.documentElement.lang = 'de'; }</script>
+<script src="./legal.js" data-age="6" data-de="Zeitdruck, freiwilliges Online-Spiel" data-en="Time pressure, optional online play" data-privacy="privacy.html"></script>
+<meta name="description" content="Tidy your room, earn pocket money, buy new chaos. Alone, in co-op or against each other. / Zimmer aufräumen, Taschengeld kassieren, neues Chaos kaufen.">
+<meta name="theme-color" content="#33314f">
+<link rel="icon" href="./icon.svg">
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="stick" hidden><i></i></div>
+<div id="hints" aria-hidden="true"></div>
+<div id="hud" hidden></div>
+<div id="note" role="status" aria-live="polite"></div>
+<div id="screen"></div>
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>
