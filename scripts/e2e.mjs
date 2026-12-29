@@ -59,8 +59,8 @@ async function coop() {
   ok('co-op: tidying pays into the shared purse', (await Promise.all([host, cem].map(p => until(p, 'game.state.coins > 0')))).every(Boolean));
   await host.evaluate(() => { game.state.coins = 500; });
   await until(cem, 'game.state.coins >= 500');
-  await cem.click('.wishbtn'); await cem.click('[data-buy=bricks]');
-  ok('co-op: a guest buys for everybody', (await Promise.all([host, ben, dana].map(p => until(p, 'game.state.levels.bricks === 1')))).every(Boolean));
+  await cem.click('.wishbtn'); await cem.click('[data-buy=shoes]');
+  ok('co-op: a guest buys for everybody', (await Promise.all([host, ben, dana].map(p => until(p, 'game.state.levels.shoes === 1')))).every(Boolean));
   await cem.click('.wish [aria-label=Close]');
   await host.waitForTimeout(4000);
   await host.evaluate(() => { game.sim.update = () => []; }); await host.waitForTimeout(500);

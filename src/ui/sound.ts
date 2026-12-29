@@ -35,6 +35,7 @@ export const sfx = {
   creak: () => [0, 0.5, 1, 1.5, 2].forEach(a => tone(110, 0.3, { type: 'sawtooth', to: 190, vol: 0.1, at: a })),
   burst: () => { noise(0.6, 1800, 1.4); tone(160, 0.5, { to: 45, vol: 0.7 }); },
   ouch: () => tone(700, 0.22, { to: 330, type: 'square', vol: 0.1 }),
+  full: () => { tone(240, 0.1, { to: 200, vol: 0.3 }); tone(190, 0.14, { to: 150, vol: 0.3, at: 0.1 }); },
   dash: () => noise(0.18, 2600, 0.35),
   count: (last: boolean) => tone(last ? 784 : 392, last ? 0.4 : 0.15),
   dump: () => { tone(900, 0.5, { to: 160, type: 'sine', vol: 0.3 }); noise(0.3, 700, 0.8, 0.45); },

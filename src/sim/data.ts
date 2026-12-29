@@ -17,19 +17,15 @@ export type Source = 'bricks' | 'craft' | 'cars' | 'snacks' | 'pet';
 export const SOURCES: Source[] = ['bricks', 'craft', 'cars', 'snacks', 'pet'];
 export type Helper = 'arms' | 'shoes' | 'grabber' | 'boxes' | 'robot';
 export const HELPERS: Helper[] = ['arms', 'shoes', 'grabber', 'boxes', 'robot'];
-export type ShopId = Source | Helper;
+/** Only tools can be bought; the toys that make a mess come with the homes. */
+export type ShopId = Helper;
 
 export const SHOP: Record<ShopId, { cost: number; grow: number; max: number }> = {
   arms: { cost: 20, grow: 2.5, max: 6 },
   shoes: { cost: 30, grow: 2.6, max: 5 },
   grabber: { cost: 60, grow: 2.8, max: 4 },
   boxes: { cost: 80, grow: 2.5, max: 12 },
-  robot: { cost: 300, grow: 3.2, max: 4 },
-  bricks: { cost: 25, grow: 2.3, max: 10 },
-  craft: { cost: 90, grow: 2.3, max: 10 },
-  cars: { cost: 260, grow: 2.3, max: 10 },
-  snacks: { cost: 700, grow: 2.3, max: 10 },
-  pet: { cost: 1600, grow: 2.3, max: 10 }
+  robot: { cost: 300, grow: 3.2, max: 4 }
 };
 export const costOf = (id: ShopId, level: number) => Math.round(SHOP[id].cost * SHOP[id].grow ** level);
 
@@ -43,8 +39,13 @@ export const SOURCE: Record<Source, { pay: number; every: number; reach: number;
 };
 
 const ARMS = [4, 6, 9, 12, 15, 18, 22];
-export type Levels = Record<ShopId, number>;
+export type Levels = Record<Source | Helper, number>;
 export const noLevels = (): Levels => ({ arms: 0, shoes: 0, grabber: 0, boxes: 0, robot: 0, bricks: 0, craft: 0, cars: 0, snacks: 0, pet: 0 });
+/** Every home brings a new toy, and the older ones get wilder every second home. */
+export const withToys = (l: Levels, stage: number): Levels => ({ ...l, ...Object.fromEntries(SOURCES.map((s, i) => [s, stage < i ? 0 : Math.min(10, 1 + Math.floor((stage - i) / 2))])) });
+export const newToy = (stage: number): Source | undefined => SOURCES[stage];
+/** Toys that also take their own things back. */
+export const TAKES_BACK: Partial<Record<Source, Kind>> = { bricks: 'brick', cars: 'car' };
 export const armsOf = (l: Levels) => ARMS[l.arms];
 export const speedOf = (l: Levels) => 3.5 + 0.45 * l.shoes;
 export const grabOf = (l: Levels) => 0.75 + 0.35 * l.grabber;

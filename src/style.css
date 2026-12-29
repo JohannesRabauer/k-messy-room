@@ -15,7 +15,7 @@ button { border: 0; background: none; cursor: pointer; touch-action: manipulatio
 .btn.small { min-height: 44px; padding: 6px 16px; font-size: 16px; }
 .link { padding: 10px; min-height: 44px; color: var(--soft); text-decoration: underline; text-underline-offset: 3px; }
 
-#screen { position: fixed; inset: 0; pointer-events: none; display: flex; }
+#screen { position: fixed; inset: 0; z-index: 2; pointer-events: none; display: flex; }
 #screen > .sheet { pointer-events: auto; }
 .sheet { background: var(--paper); border-radius: 24px; padding: 22px; box-shadow: 0 12px 40px #1b18335c; display: flex; flex-direction: column; gap: 14px; max-height: calc(100dvh - 24px); overflow: auto; overscroll-behavior: contain; }
 .sheet h1 { font-size: 40px; line-height: 1; margin: 0; font-weight: 700; letter-spacing: -.01em; text-wrap: balance; }
@@ -47,10 +47,9 @@ input.code { text-transform: uppercase; letter-spacing: .3em; font-weight: 700; 
 .bar i { display: block; height: 100%; background: var(--sun); border-radius: 9px; transition: width .3s; }
 
 /* The shop is the child's wish list: a sheet of ruled school paper. */
-.wish { position: relative; margin: 12px 12px 12px auto; width: 430px; padding: 0; border-radius: 6px 6px 22px 6px; background: linear-gradient(90deg, transparent 45px, #ef9d94 45px 47px, transparent 47px), var(--paper); gap: 0; }
+.wish { position: relative; align-self: flex-start; margin: 12px 12px 12px auto; width: 430px; padding: 0; border-radius: 6px 6px 22px 6px; background: linear-gradient(90deg, transparent 45px, #ef9d94 45px 47px, transparent 47px), var(--paper); gap: 0; }
 .wish header { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: 10px; padding: 14px 14px 10px 60px; background: linear-gradient(90deg, transparent 45px, #ef9d94 45px 47px, transparent 47px), var(--paper); border-bottom: 2px solid var(--line); }
 .wish header h2 { flex: 1; }
-.wish h3 { margin: 0; padding: 12px 14px 6px 60px; font-size: 16px; font-weight: 600; color: var(--soft); border-bottom: 2px solid var(--line); }
 .wish .ware { display: grid; grid-template-columns: 46px 1fr auto; align-items: center; column-gap: 14px; min-height: 66px; padding: 6px 14px 6px 0; border-bottom: 2px solid var(--line); }
 .ware .pic { font-size: 25px; text-align: center; }
 .ware b { font-size: 18px; font-weight: 600; line-height: 1.15; display: block; }
@@ -59,7 +58,7 @@ input.code { text-transform: uppercase; letter-spacing: .3em; font-weight: 700; 
 .ware .price:disabled { background: #ece2cd; box-shadow: none; opacity: 1; color: #79728f; }
 .ware .full { min-width: 92px; text-align: center; color: var(--green); font-weight: 600; font-size: 15px; }
 
-#hud { position: fixed; inset: 0; pointer-events: none; padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); }
+#hud { position: fixed; inset: 0; z-index: 1; pointer-events: none; padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); }
 #hud button { pointer-events: auto; }
 .top { display: flex; gap: 8px; align-items: flex-start; }
 .pill { background: var(--paper); border-radius: 14px; padding: 6px 13px; font-weight: 700; font-size: 20px; box-shadow: 0 3px 12px #1b183340; font-variant-numeric: tabular-nums; white-space: nowrap; min-height: 44px; display: flex; align-items: center; gap: 7px; }
@@ -73,7 +72,9 @@ input.code { text-transform: uppercase; letter-spacing: .3em; font-weight: 700; 
 .knock { position: absolute; left: 50%; top: 132px; transform: translateX(-50%) rotate(-1.5deg); background: var(--red); color: #fff; font-weight: 700; font-size: 20px; padding: 9px 20px; border-radius: 12px; text-align: center; width: max-content; max-width: 90vw; }
 .act { position: absolute; right: max(16px, env(safe-area-inset-right)); bottom: max(22px, env(safe-area-inset-bottom)); width: 96px; height: 96px; border-radius: 50%; background: var(--blue); color: #fff; font-weight: 700; font-size: 16px; line-height: 1.1; box-shadow: 0 5px 0 #154a7c; padding: 8px; }
 .act:active { transform: translateY(4px); box-shadow: 0 1px 0 #154a7c; }
-.act.bed { background: var(--red); box-shadow: 0 5px 0 #9c2a1a; }
+.act.bed { background: var(--red); box-shadow: 0 5px 0 #9c2a1a; bottom: calc(max(22px, env(safe-area-inset-bottom)) + 122px); animation: pop .2s cubic-bezier(.2, 1.4, .5, 1); }
+.load { position: absolute; left: 0; top: 0; background: var(--paper); border-radius: 11px; padding: 1px 10px; font-weight: 700; font-size: 17px; font-variant-numeric: tabular-nums; white-space: nowrap; box-shadow: 0 2px 8px #1b183340; }
+.load.full { background: var(--red); color: #fff; }
 .act.wait { opacity: .55; }
 .wishbtn { position: absolute; left: max(16px, env(safe-area-inset-left)); bottom: max(22px, env(safe-area-inset-bottom)); }
 .wishbtn.can { background: var(--sun); box-shadow: 0 4px 0 #c98a12; }
@@ -99,7 +100,7 @@ input.code { text-transform: uppercase; letter-spacing: .3em; font-weight: 700; 
 @media (max-width: 700px) and (orientation: portrait) {
   .menu { width: auto; margin: auto 10px max(10px, env(safe-area-inset-bottom)); flex: 1; padding: 18px; gap: 10px; }
   .sheet h1 { font-size: 34px; }
-  .wish { width: auto; flex: 1; margin: auto 0 0; border-radius: 18px 18px 0 0; max-height: 74dvh; padding-bottom: env(safe-area-inset-bottom); }
+  .wish { width: auto; flex: 1; align-self: flex-end; margin: 0; border-radius: 18px 18px 0 0; max-height: 74dvh; padding-bottom: env(safe-area-inset-bottom); }
   .wish header { border-radius: 18px 18px 0 0; }
   .pill { padding: 6px 11px; font-size: 18px; }
   #note { bottom: auto; top: 188px; }
@@ -108,7 +109,7 @@ input.code { text-transform: uppercase; letter-spacing: .3em; font-weight: 700; 
 @media (max-height: 500px) {
   .menu, .center { padding: 14px 18px; gap: 8px; } .menu { width: 400px; } .sheet h1 { font-size: 28px; }
   .menu .tag { display: none; } .btn { min-height: 44px; padding: 6px 18px; }
-  .knock { top: 12px; font-size: 17px; } #note { bottom: 18px; padding: 0 130px; } .act { width: 84px; height: 84px; }
+  .knock { top: 12px; font-size: 17px; } #note { bottom: 18px; padding: 0 130px; } .act { width: 84px; height: 84px; } .act.bed { bottom: 122px; }
   .rank { width: 170px; }
 }
 @media (prefers-reduced-motion: reduce) { #note > div, .count span { animation: none; } }

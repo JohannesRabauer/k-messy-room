@@ -1,9 +1,9 @@
 import { buildLevel, distTo, heightAt, inside, type Level, type Rect, type Thing } from './level';
 import { makeRng, pick, type Rng } from './rng';
 import {
-  ATTACK_EVERY, BED_MAX, CAT_OF, CATS, COMBO_TIME, EVERYDAY, FLOOR_MAX, INSPECT_EVERY, KNOCK, RACE_TIME, SHOP, SOURCE, SOURCES,
-  armsOf, costOf, grabOf, noLevels, robotCargo, robotSpeed, speedOf, starGoal, starsFor,
-  type Cat, type Kind, type Levels, type ShopId, type Source
+  ATTACK_EVERY, BED_MAX, CAT_OF, CATS, COMBO_TIME, EVERYDAY, FLOOR_MAX, INSPECT_EVERY, KNOCK, RACE_TIME, SHOP, SOURCE, SOURCES, TAKES_BACK,
+  armsOf, costOf, grabOf, noLevels, robotCargo, robotSpeed, speedOf, starGoal, starsFor, withToys,
+  type Kind, type Levels, type ShopId, type Source
 } from './data';
 
 export interface Item { id: number; k: Kind; v: number; x: number; z: number }
@@ -37,6 +37,9 @@ export type Ev =
 
 export const isContainer = (t: Thing) => (CATS as string[]).includes(t.kind);
 const isSource = (t: Thing) => (SOURCES as string[]).includes(t.kind);
+/** Whether a thing can be tidied away here. The brick box and the car track take their own toys back. */
+export const takes = (t: Thing, k: Kind, s: Pick<State, 'mode' | 'levels'>) =>
+  isContainer(t) ? CAT_OF[k] === t.kind : isSource(t) && s.mode === 'home' && s.levels[t.kind as Source] > 0 && TAKES_BACK[t.kind as Source] === k;
 
 /** What blocks a child: walls, furniture and the toys bought so far. */
 export function solidsOf(l: Level, levels: Levels, mode: Mode): Rect[] {
@@ -89,7 +92,7 @@ export class Sim {
     this.rng = makeRng(o.mode === 'race' ? o.seed ^ 0x5bd1e995 : (Math.random() * 2 ** 32) >>> 0);
     this.spots = this.level.grid.reach.map(i => this.level.grid.at(i)).filter(p => !this.level.stairs.some(st => inside(st, p.x, p.z, 0.2)));
     this.s = {
-      mode: o.mode, stage: o.stage, seed: o.seed, items: [], players: [], levels: o.levels ? { ...o.levels } : o.mode === 'race' ? raceLevels() : noLevels(),
+      mode: o.mode, stage: o.stage, seed: o.seed, items: [], players: [], levels: o.mode === 'race' ? raceLevels() : withToys(o.levels ?? noLevels(), o.stage),
       coins: o.coins ?? 0, stars: o.stars ?? 0, goal: starGoal(o.stage), chaos: 0, timer: o.mode === 'race' ? RACE_TIME : INSPECT_EVERY + 15, visit: 0, bed: 0, done: false,
       left: 0, robot: null, pet: null
     };
@@ -147,7 +150,7 @@ export class Sim {
   }
   buy(id: ShopId, by: string): boolean {
     const s = this.s, lv = s.levels[id];
-    if (s.mode !== 'home' || lv === undefined || lv >= SHOP[id].max || s.coins < costOf(id, lv)) return false;
+    if (s.mode !== 'home' || !SHOP[id] || lv >= SHOP[id].max || s.coins < costOf(id, lv)) return false;
     s.coins -= costOf(id, lv);
     this.emit({ e: 'buy', id, p: by });
     return true;
@@ -192,10 +195,11 @@ export class Sim {
       this.ouchT[id] = 3; this.out.push({ e: 'ouch', p: id });
     }
     if (p.stack.length && this.putT[id] <= 0) {
+      const h = heightAt(this.level, p.x, p.z);
       for (let c = 0; c < this.level.things.length; c++) {
         const t = this.level.things[c];
-        if (!isContainer(t) || distTo(t, p.x, p.z) > 0.8) continue;
-        const it = [...p.stack].reverse().find(i => CAT_OF[i.k] === (t.kind as Cat));
+        if (distTo(t, p.x, p.z) > 0.95 || Math.abs(this.level.zones[t.zone].h - h) > 0.9) continue;
+        const it = [...p.stack].reverse().find(i => takes(t, i.k, s));
         if (!it) continue;
         p.combo++; p.comboT = COMBO_TIME;
         const pay = s.mode === 'home' ? this.pay(it.v * (1 + Math.min(20, p.combo - 1) * 0.05)) : 0;

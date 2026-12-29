@@ -178,12 +178,12 @@ export function textSprite(text: string, color: string, size = 0.5, bg?: string)
   return s;
 }
 export const ICONS: Record<Cat, string> = { laundry: '🧦', books: '📚', toys: '🧸', trash: '🗑️' };
-export function iconSprite(cat: Cat) {
+export function iconSprite(cat: Cat, sign: string) {
   const c = document.createElement('canvas'); c.width = c.height = 128;
   const x = c.getContext('2d')!;
   x.fillStyle = COLORS[cat]; x.beginPath(); x.arc(64, 64, 58, 0, 7); x.fill();
   x.lineWidth = 8; x.strokeStyle = '#fffaf0'; x.stroke();
-  x.font = '64px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#fff'; x.fillText(ICONS[cat], 64, 70);
+  x.font = '64px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#fff'; x.fillText(sign, 64, 70);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthTest: false, transparent: true }));
   s.renderOrder = 9;

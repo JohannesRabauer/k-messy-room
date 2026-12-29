@@ -3,7 +3,7 @@ import './style.css';
 import qrcode from 'qrcode-generator';
 import { Net, PROTOCOL, cleanCode, type Msg, type NetError } from './net/net';
 import { langOf, load, store, fresh } from './save';
-import { armsOf, CAT_OF, costOf, HELPERS, KNOCK, RACE_ROUNDS, SHOP, SOURCES, type ShopId } from './sim/data';
+import { armsOf, CAT_OF, costOf, grabOf, HELPERS, KNOCK, newToy, RACE_ROUNDS, SHOP, type ShopId } from './sim/data';
 import { heightAt, moveBody, type Level, type Rect } from './sim/level';
 import { newSeed } from './sim/rng';
 import { applyEvent, nearBed, Sim, solidsOf, speedNow, type Ev, type Player, type State } from './sim/sim';
@@ -12,7 +12,7 @@ import { Controls } from './ui/controls';
 import { btn, h, put } from './ui/dom';
 import { getLang, setLang, t, type Key, type Lang } from './ui/i18n';
 import { setSound, sfx, unlock } from './ui/sound';
-import { loadModels, COLORS, ICONS, PLAYER_COLORS } from './view/models';
+import { loadModels, COLORS, PLAYER_COLORS } from './view/models';
 import { View } from './view/view';
 
 const $ = (id: string) => document.getElementById(id)!;
@@ -161,8 +161,12 @@ function playHome() {
   if (net) for (const p of people) if (p.id !== me) sim!.join(p.id, p.name, p.ch);
   enter('home');
   if (net) net.send({ t: 'home', s: state });
-  note(`${t('home', state.stage + 1)}: ${t(`t_${level.template}` as Key)}`, 4);
+  welcome();
   keep();
+}
+function welcome() {
+  const toy = newToy(state.stage);
+  note(`${t('home', state.stage + 1)}: ${t(`t_${level.template}` as Key)}. ${toy ? `${t('newToy', t(toy))} ${t(`${toy}_d` as Key)}` : t('wilder')}`, 5);
 }
 function keep() {
   if (phase !== 'home' || !sim) return;
@@ -190,8 +194,13 @@ function act() {
   if (phase === 'menu' || phase === 'lobby' || paused || countdown > 0.6) return;
   const p = mine();
   if (!p) return;
-  if (state.mode === 'home' && p.stack.length && nearBed(level, p)) { if (sim) sim.shove(me); else net?.send({ t: 'shove' }); return; }
   if (dashCool <= 0) { dashT = 0.2; dashCool = 2; sfx.dash(); }
+}
+/** Has its own button, so that nobody loses a pile by dashing past the bed. */
+function shove() {
+  const p = mine();
+  if (phase !== 'home' || paused || dialog || !p?.stack.length || !nearBed(level, p)) return;
+  if (sim) sim.shove(me); else net?.send({ t: 'shove' });
 }
 const mine = (): Player | undefined => state.players.find(p => p.id === me);
 
@@ -204,10 +213,9 @@ function toggleShop() {
   shopOpen = true; controls.clear(); drawShop(); dropNote('hint');
 }
 let shopKey = '';
-const PIC: Record<ShopId, string> = { arms: '💪', shoes: '🥿', grabber: '🦾', boxes: '📦', robot: '🤖', bricks: '🧱', craft: '✂️', cars: '🏎️', snacks: '🍕', pet: '🐾' };
+const PIC: Record<ShopId, string> = { arms: '💪', shoes: '🥿', grabber: '🦾', boxes: '📦', robot: '🤖' };
 function drawShop() {
-  const ids = [...HELPERS, ...SOURCES];
-  shopKey = ids.map(i => `${state.levels[i]}${state.coins >= costOf(i, state.levels[i])}`).join() + Math.floor(state.coins);
+  shopKey = HELPERS.map(i => `${state.levels[i]}${state.coins >= costOf(i, state.levels[i])}`).join() + Math.floor(state.coins);
   const ware = (id: ShopId) => {
     const lv = state.levels[id], cost = costOf(id, lv), full = lv >= SHOP[id].max;
     const text = id === 'arms' ? t('arms_d', armsOf({ ...state.levels, arms: Math.min(SHOP.arms.max, lv + 1) })) : t(`${id}_d` as Key);
@@ -217,7 +225,7 @@ function drawShop() {
   const old = screenEl.querySelector('.wish'), top = old?.scrollTop ?? 0, focus = (document.activeElement as HTMLElement)?.dataset?.buy;
   const el = h('section', { class: 'sheet wish', role: 'dialog', 'aria-label': t('shop') },
     h('header', {}, h('h2', {}, t('shop')), h('span', { class: 'pill' }, h('i', { class: 'coin' }), short(state.coins)), h('button', { class: 'square', type: 'button', 'aria-label': t('close'), onclick: toggleShop }, '✕')),
-    h('h3', {}, t('helps')), ...HELPERS.map(ware), h('h3', {}, t('messes')), ...SOURCES.map(ware));
+    ...HELPERS.map(ware));
   show(el); el.scrollTop = top;
   if (focus) (el.querySelector(`[data-buy=${focus}]`) as HTMLElement | null)?.focus({ preventScroll: true });
 }
@@ -243,12 +251,17 @@ function buildHud() {
   const meter = h('i'), rank = h('div', { class: 'rank' }), knock = h('div', { class: 'knock' }), action = h('button', { class: 'act', type: 'button' });
   action.addEventListener('pointerdown', e => { e.preventDefault(); act(); });
   action.addEventListener('keydown', e => { if (e.key === 'Enter') act(); });
+  const bed = h('button', { class: 'act bed', type: 'button' }, t('shove'));
+  bed.addEventListener('pointerdown', e => { e.preventDefault(); shove(); });
+  bed.addEventListener('keydown', e => { if (e.key === 'Enter') shove(); });
+  const load = h('div', { class: 'load', 'aria-hidden': 'true' });
   const wish = btn(t('shop'), toggleShop, 'wishbtn'), move = btn(t('moveBtn'), goalDialog, 'main movebtn');
   const menuB = h('button', { class: 'square', type: 'button', 'aria-label': t('pause'), onclick: pause }, '☰');
   const home = phase === 'home';
   hud.replaceChildren(h('div', { class: 'top' }, ...(home ? [coinP, starP] : [timeP, leftP]), h('div', { class: 'grow' }), menuB),
-    home ? h('div', { class: 'meter' }, t('chaos'), h('div', { class: 'bar' }, meter)) : rank, knock, action, ...(home ? [wish, move] : []));
-  ui = { coins, stars, time, left, meter, rank, knock, action, wish, move };
+    home ? h('div', { class: 'meter' }, t('chaos'), h('div', { class: 'bar' }, meter)) : rank, load, knock, action, ...(home ? [bed, wish, move] : []));
+  put(action, t('dash'));
+  ui = { coins, stars, time, left, meter, rank, knock, action, bed, load, wish, move };
 }
 function drawHud() {
   const p = mine();
@@ -258,7 +271,7 @@ function drawHud() {
     ui.meter.style.background = state.chaos <= 0.12 ? '#37a35c' : state.chaos <= 0.3 ? '#8fbf3f' : state.chaos <= 0.55 ? '#f7b733' : '#e8543f';
     const k = state.timer <= KNOCK && state.visit <= 0;
     ui.knock.hidden = !k; if (k) put(ui.knock, t('knock', Math.max(0, Math.ceil(state.timer))));
-    ui.wish.classList.toggle('can', [...HELPERS, ...SOURCES].some(i => state.levels[i] < SHOP[i].max && state.coins >= costOf(i, state.levels[i])));
+    ui.wish.classList.toggle('can', HELPERS.some(i => state.levels[i] < SHOP[i].max && state.coins >= costOf(i, state.levels[i])));
     ui.move.hidden = !state.done || dialog || shopOpen || !isHost();
   } else {
     ui.knock.hidden = true;
@@ -267,13 +280,31 @@ function drawHud() {
     if (ui.rank.childElementCount !== rows.length) ui.rank.replaceChildren(...rows.map((_, i) => h('div', { style: `--c:${PLAYER_COLORS[i]}` }, h('span', {}, h('em'), h('b')), h('div', { class: 'bar' }, h('i')))));
     rows.forEach((r, i) => { const e = ui.rank.children[i] as HTMLElement; put(e.querySelector('em')!, r.name); put(e.querySelector('b')!, r.done && !r.left ? '✓' : String(r.left)); (e.querySelector('.bar i') as HTMLElement).style.width = `${Math.max(0, 100 - (r.left / Math.max(1, r.total)) * 100)}%`; });
   }
-  const bed = state.mode === 'home' && !!p?.stack.length && nearBed(level, p);
-  put(ui.action, bed ? t('shove') : t('dash')); ui.action.classList.toggle('bed', bed); ui.action.classList.toggle('wait', !bed && dashCool > 0);
+  if (ui.bed) ui.bed.hidden = state.mode !== 'home' || !p?.stack.length || !nearBed(level, p);
+  ui.action.classList.toggle('wait', dashCool > 0);
+  drawLoad(p);
+}
+let fullT = 0;
+/** Counts what the child carries right above its head, and says so when nothing more fits. */
+function drawLoad(p: Player | undefined) {
+  const at = p && view.headAt(me), cap = armsOf(state.levels), n = p?.stack.length ?? 0;
+  ui.load.hidden = !at || !n;
+  if (!at || !p || !n) return;
+  const full = n >= cap;
+  put(ui.load, full ? `${t('full')} ${n}/${cap}` : `${n}/${cap}`);
+  ui.load.classList.toggle('full', full);
+  ui.load.style.transform = `translate(${at.x}px, ${at.y}px) translate(-50%, -100%)`;
+  // Reaching for something with full arms: the label jumps, so it is clear why nothing happens.
+  const now = performance.now(), reach = grabOf(state.levels), h = heightAt(level, p.x, p.z);
+  if (full && now > fullT && state.items.some(i => Math.hypot(i.x - p.x, i.z - p.z) < reach && Math.abs(heightAt(level, i.x, i.z) - h) < 0.7)) {
+    fullT = now + 1600; sfx.full();
+    ui.load.animate([{ scale: 1 }, { scale: 1.45 }, { scale: 0.95 }, { scale: 1 }], { duration: 380 });
+  }
 }
 let hintKey = '';
 function drawHints() {
-  const key = view.hints.map(x => x.cat).join();
-  if (key !== hintKey) { hintKey = key; hintEl.replaceChildren(...view.hints.map(x => h('div', { style: `background:${COLORS[x.cat]}` }, h('i'), ICONS[x.cat]))); }
+  const key = view.hints.map(x => x.sign).join();
+  if (key !== hintKey) { hintKey = key; hintEl.replaceChildren(...view.hints.map(x => h('div', { style: `background:${COLORS[x.cat]}` }, h('i'), x.sign))); }
   view.hints.forEach((x, i) => { const e = hintEl.children[i] as HTMLElement; e.style.transform = `translate(${((x.x + 1) / 2) * innerWidth}px, ${((1 - x.y) / 2) * innerHeight}px)`; (e.firstElementChild as HTMLElement).style.transform = `rotate(${x.a}rad)`; });
 }
 /** Explains one thing at a time, and only until the player has done it once. */
@@ -291,7 +322,7 @@ function teach() {
 function goalDialog() {
   if (dialog) return;
   dialog = true; controls.clear(); controls.enabled = false;
-  modal(h('div', { class: 'sheet center', role: 'dialog' }, h('h2', {}, t('goal')), h('p', {}, state.stage === 5 ? t('goalLast') : t('goalText')),
+  modal(h('div', { class: 'sheet center', role: 'dialog' }, h('h2', {}, t('goal')), h('p', {}, state.stage === 5 ? t('goalLast') : t('goalText')), h('p', {}, newToy(state.stage + 1) ? t('nextToy', t(newToy(state.stage + 1)!)) : t('wilder')),
     isHost() ? btn(t('move'), nextHome, 'main') : h('p', {}, t('waitMove')), btn(isHost() ? t('later') : t('close'), clearScreen)));
 }
 
@@ -431,7 +462,7 @@ async function join(code: string) {
 function fromHost(_: string, m: Msg) {
   switch (m.t) {
     case 'lobby': people = m.people; lobbyMode = m.mode; if (phase === 'menu') lobby(); else drawLobby(); break;
-    case 'home': race = null; startMirror(m.s); enter('home'); note(`${t('home', state.stage + 1)}: ${t(`t_${level.template}` as Key)}`, 4); break;
+    case 'home': race = null; startMirror(m.s); enter('home'); welcome(); break;
     case 'player': if (phase === 'home' && !state.players.some(p => p.id === m.p.id)) { state.players.push(m.p); note(t('joined', m.p.name)); } break;
     case 'left': if (phase === 'home') state.players = state.players.filter(p => p.id !== m.id); break;
     case 'tick': {
@@ -506,7 +537,7 @@ function frame(now: number) {
   const playing = phase === 'home' || phase === 'race';
   view.menu = !playing;
   view.render(state, me, dt);
-  if (playing) { drawHud(); teach(); if (shopOpen) { const k = [...HELPERS, ...SOURCES].map(i => `${state.levels[i]}${state.coins >= costOf(i, state.levels[i])}`).join() + Math.floor(state.coins); if (k !== shopKey) drawShop(); } }
+  if (playing) { drawHud(); teach(); if (shopOpen) { const k = HELPERS.map(i => `${state.levels[i]}${state.coins >= costOf(i, state.levels[i])}`).join() + Math.floor(state.coins); if (k !== shopKey) drawShop(); } }
   drawHints();
   for (const n of [...notes]) if ((n.t -= dt) <= 0) { n.e.remove(); notes.splice(notes.indexOf(n), 1); }
   if (phase === 'home' && (saveT -= dt) <= 0) { saveT = 5; keep(); }
@@ -517,7 +548,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) { kee
 addEventListener('pagehide', keep);
 addEventListener('resize', () => view?.resize());
 addEventListener('pointerdown', unlock); addEventListener('keydown', unlock);
-controls.onAction = act; controls.onShop = toggleShop; controls.onMenu = pause;
+controls.onAction = act; controls.onShove = shove; controls.onShop = toggleShop; controls.onMenu = pause;
 
 async function boot() {
   const bar = h('i', { style: 'width:0' });

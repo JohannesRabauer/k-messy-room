@@ -2,7 +2,7 @@ import { Peer, type DataConnection, type PeerOptions } from 'peerjs';
 import { MAX_PLAYERS } from '../sim/data';
 
 /** Raise this when the messages change, so old and new pages do not play together. */
-export const PROTOCOL = 1;
+export const PROTOCOL = 2;
 const PREFIX = 'k-messy-room-';
 const LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 export const makeCode = () => Array.from(crypto.getRandomValues(new Uint8Array(5)), b => LETTERS[b % LETTERS.length]).join('');

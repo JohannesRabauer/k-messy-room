@@ -1,9 +1,9 @@
 import * as THREE from 'three';
-import { CAT_OF, CATS, type Cat, type Kind } from '../sim/data';
-import { distTo, heightAt, type Level } from '../sim/level';
-import { isContainer, type Ev, type State } from '../sim/sim';
+import { TAKES_BACK, type Cat, type Kind, type Source } from '../sim/data';
+import { distTo, heightAt, type Level, type Thing } from '../sim/level';
+import { isContainer, takes, type Ev, type State } from '../sim/sim';
 import { buildRoom, isSourceKind, type RoomView } from './room';
-import { clips, geo, group, iconSprite, itemMesh, KIDS, mat, mesh, model, PARENT, PLAYER_COLORS, robotMesh, textSprite } from './models';
+import { clips, geo, group, ICONS, iconSprite, itemMesh, KIDS, mat, mesh, model, PARENT, PLAYER_COLORS, robotMesh, textSprite } from './models';
 
 interface Kid { root: THREE.Group; body: THREE.Object3D; stack: THREE.Group; mixer: THREE.AnimationMixer; acts: Record<string, THREE.AnimationAction>; now: string; hold: THREE.AnimationAction; ids: number[]; x: number; z: number; y: number; r: number; lean: number; ouch: number; char: number }
 interface Loose { o: THREE.Object3D; t: number; len: number; from: THREE.Vector3; to: THREE.Vector3; how: string; spin: number }
@@ -35,7 +35,7 @@ export class View {
   private items = new Map<number, Loose>();
   private flies: Fly[] = [];
   private puffs: Puff[] = [];
-  private icons: Array<{ s: THREE.Sprite; cat: Cat; x: number; z: number; y: number; pop: number; o: THREE.Object3D }> = [];
+  private icons: Array<{ s: THREE.Sprite; t: Thing; cat: Cat; sign: string; x: number; z: number; y: number; pop: number; o: THREE.Object3D }> = [];
   private robot: THREE.Object3D | null = null;
   private pet: { root: THREE.Group; mixer: THREE.AnimationMixer; walk: THREE.AnimationAction; carry: Kind | null; load: THREE.Object3D | null } | null = null;
   private parent: ReturnType<typeof makeKid> & { root: THREE.Group };
@@ -46,7 +46,7 @@ export class View {
   /** Behind the menus the camera shows the child from close up, beside the menu. */
   menu = true;
   /** Containers for what the player carries that are outside the picture. */
-  hints: Array<{ cat: Cat; x: number; y: number; a: number }> = [];
+  hints: Array<{ cat: Cat; sign: string; x: number; y: number; a: number }> = [];
 
   constructor(canvas: HTMLCanvasElement) {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
@@ -83,9 +83,9 @@ export class View {
     this.kids.clear(); this.items.clear(); this.flies = []; this.puffs = []; this.icons = []; this.robot = this.pet = null; this.visitT = -1; this.parent.root.visible = false;
     this.room = buildRoom(level);
     this.scene.add(this.room.root);
-    for (const { t, o } of this.room.things) if (isContainer(t)) {
-      const icon = iconSprite(t.kind as Cat), y = level.zones[t.zone].h + (t.kind === 'books' ? 2.15 : 1.35);
-      this.scene.add(icon); this.icons.push({ s: icon, cat: t.kind as Cat, x: t.x, z: t.z, y, pop: 0, o });
+    for (const { t, o } of this.room.things) if (isContainer(t) || TAKES_BACK[t.kind as Source]) {
+      const cat = isContainer(t) ? (t.kind as Cat) : 'toys', sign = isContainer(t) ? ICONS[cat] : t.kind === 'bricks' ? '🧱' : '🏎️', icon = iconSprite(cat, sign), y = level.zones[t.zone].h + (t.kind === 'books' ? 2.15 : 1.35);
+      this.scene.add(icon); this.icons.push({ s: icon, t, cat, sign, x: t.x, z: t.z, y, pop: 0, o });
     }
     const b = level.bounds, cx = (b.x0 + b.x1) / 2, cz = (b.z0 + b.z1) / 2, r = Math.hypot(b.x1 - b.x0, b.z1 - b.z0) / 2 + 1.5;
     this.sun.position.set(cx - 7, 16, cz + 9); this.sun.target.position.set(cx, 0, cz);
@@ -299,21 +299,30 @@ export class View {
     cam.lookAt(this.look.x, this.look.y, this.look.z);
     cam.updateMatrixWorld();
 
-    const mine = s.players.find(p => p.id === me), carry = new Set(mine?.stack.map(i => CAT_OF[i.k]));
-    this.hints = [];
-    const shown = new Set<Cat>(), away: Array<{ cat: Cat; x: number; y: number; a: number; d: number }> = [];
+    const mine = s.players.find(p => p.id === me), carry = [...new Set(mine?.stack.map(i => i.k))];
+    const away: Array<View['hints'][number] & { t: Thing; d: number }> = [], shown: Thing[] = [];
     for (const i of this.icons) {
-      const on = carry.has(i.cat), v = new THREE.Vector3(i.x, i.y, i.z).project(cam);
+      const on = carry.some(c => takes(i.t, c, s)), v = new THREE.Vector3(i.x, i.y, i.z).project(cam);
       i.pop = Math.max(0, i.pop - dt * 4);
       const size = (on ? 0.72 + Math.sin(this.time * 6) * 0.06 : 0.42) + i.pop * 0.25;
+      i.s.visible = isContainer(i.t) || (s.mode === 'home' && s.levels[i.t.kind as Source] > 0);
       i.s.scale.setScalar(size); i.s.position.set(i.x, i.y + (on ? Math.abs(Math.sin(this.time * 3)) * 0.14 : 0), i.z);
-      i.s.material.opacity = on || !carry.size ? 1 : 0.35;
+      i.s.material.opacity = on || !carry.length ? 1 : 0.35;
       i.o.scale.set(1 + i.pop * 0.12, 1 - i.pop * 0.12, 1 + i.pop * 0.12);
       if (!on) continue;
-      if (Math.abs(v.x) < 0.98 && Math.abs(v.y) < 0.98) shown.add(i.cat);
-      else { const m = Math.max(Math.abs(v.x) / 0.88, Math.abs(v.y) / 0.72); away.push({ cat: i.cat, x: v.x / m, y: v.y / m, a: Math.atan2(-v.y, v.x), d: mine ? distTo({ x0: i.x, x1: i.x, z0: i.z, z1: i.z }, mine.x, mine.z) : 0 }); }
+      if (Math.abs(v.x) < 0.98 && Math.abs(v.y) < 0.98) shown.push(i.t);
+      else { const m = Math.max(Math.abs(v.x) / 0.88, Math.abs(v.y) / 0.72); away.push({ t: i.t, cat: i.cat, sign: i.sign, x: v.x / m, y: v.y / m, a: Math.atan2(-v.y, v.x), d: mine ? distTo(i.t, mine.x, mine.z) : 0 }); }
     }
-    for (const c of CATS) if (!shown.has(c)) { const best = away.filter(a => a.cat === c).sort((a, z) => a.d - z.d)[0]; if (best) this.hints.push(best); }
+    // One arrow for each kind of thing that has no place inside the picture.
+    const best = new Set(carry.filter(c => !shown.some(t => takes(t, c, s))).map(c => away.filter(q => takes(q.t, c, s)).sort((q, z) => q.d - z.d)[0]));
+    this.hints = [...best].filter(Boolean);
+  }
+  /** Where the child's head is on the screen, for the label that counts what it carries. */
+  headAt(id: string) {
+    const k = this.kids.get(id);
+    if (!k) return null;
+    const v = new THREE.Vector3(k.x, k.y + 1.35, k.z).project(this.camera);
+    return { x: ((v.x + 1) / 2) * innerWidth, y: ((1 - v.y) / 2) * innerHeight };
   }
   /** Where a point of the screen lies on the floor, for steering with the mouse. */
   pointAt(x: number, y: number, h: number) {

@@ -1,6 +1,6 @@
-import { CAT_OF, HELPERS, SHOP, SOURCES, armsOf, costOf, type ShopId } from '../src/sim/data';
+import { HELPERS, SHOP, armsOf, costOf } from '../src/sim/data';
 import { distTo } from '../src/sim/level';
-import { isContainer, speedNow, type Ev, type Sim } from '../src/sim/sim';
+import { speedNow, takes, type Ev, type Sim } from '../src/sim/sim';
 
 /** A plain player: fetches the closest things, brings them home, buys the cheapest upgrade. */
 export class Bot {
@@ -10,7 +10,7 @@ export class Bot {
   step(dt: number) {
     const { s, level } = this.sim, p = s.players.find(q => q.id === this.id)!, g = level.grid;
     if (this.shop && s.mode === 'home') {
-      const open = ([...HELPERS, ...SOURCES] as ShopId[]).filter(i => s.levels[i] < SHOP[i].max).sort((a, b) => costOf(a, s.levels[a]) - costOf(b, s.levels[b]));
+      const open = HELPERS.filter(i => s.levels[i] < SHOP[i].max).sort((a, b) => costOf(a, s.levels[a]) - costOf(b, s.levels[b]));
       if (open[0]) this.sim.buy(open[0], this.id);
     }
     if (!this.path.length) {
@@ -19,7 +19,7 @@ export class Bot {
       if (!p.stack.length) this.emptying = false;
       const cells = new Set(s.items.map(i => g.snap(i.x, i.z)));
       this.path = g.path(from, this.emptying
-        ? i => { const q = g.at(i); return level.things.some(t => isContainer(t) && p.stack.some(it => CAT_OF[it.k] === t.kind) && distTo(t, q.x, q.z) < 0.6); }
+        ? i => { const q = g.at(i); return level.things.some(t => p.stack.some(it => takes(t, it.k, s)) && distTo(t, q.x, q.z) < 0.6); }
         : i => cells.has(i)) ?? [];
     }
     let go = speedNow(s) * 0.85 * dt;

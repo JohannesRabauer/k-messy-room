@@ -214,6 +214,8 @@ function tryBuild(seed: number, stage: number, attempt: number): Level | null {
   grid.flood(start);
   const reachable = grid.reach.map(i => grid.at(i));
   if (things.some(t => !reachable.some(p => distTo(t, p.x, p.z) < 0.55) && !['lamp', 'cactus', 'cabinetSmall', 'stool'].includes(t.kind))) return null;
+  // Places to put things need room in front of them, not just one lucky spot.
+  if (things.some(t => ([...CATS, 'bricks', 'cars', 'bed'] as string[]).includes(t.kind) && reachable.filter(p => distTo(t, p.x, p.z) < 0.6 && Math.abs(heightAt({ zones, stairs }, p.x, p.z) - zones[t.zone].h) < 0.9).length < 8)) return null;
   if (!reachable.some(p => distTo({ x0: 0, x1: 0, z0: door.z, z1: door.z }, p.x, p.z) < 0.7)) return null;
   const area = zones.reduce((a, r) => a + (r.x1 - r.x0) * (r.z1 - r.z0), 0);
   for (const r of zones) if (reachable.filter(p => inside(r, p.x, p.z)).length * CELL * CELL < 0.3 * (r.x1 - r.x0) * (r.z1 - r.z0)) return null;

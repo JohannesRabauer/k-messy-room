@@ -7,7 +7,7 @@ export class Controls {
   mouse: { x: number; y: number } | null = null;
   touch = matchMedia('(pointer: coarse)').matches;
   enabled = false;
-  onAction = () => {}; onShop = () => {}; onMenu = () => {};
+  onAction = () => {}; onShop = () => {}; onShove = () => {}; onMenu = () => {};
 
   constructor(canvas: HTMLElement, private base: HTMLElement, private knob: HTMLElement) {
     const typing = (e: Event) => e.target instanceof HTMLInputElement;
@@ -16,6 +16,7 @@ export class Controls {
       if (e.code === 'Escape' && !e.repeat) { this.onMenu(); return; }
       if (!this.enabled) return;
       if (e.code === 'KeyE' && !e.repeat) { this.onShop(); return; }
+      if (e.code === 'KeyF' && !e.repeat) { this.onShove(); return; }
       if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) this.onAction(); return; }
       if (e.code.startsWith('Arrow')) e.preventDefault();
       this.keys.add(e.code);

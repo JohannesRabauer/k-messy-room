@@ -4,24 +4,18 @@ Status: approved with additions (co-op, versus, random homes). Repository: `k-me
 
 ## The idea in one sentence
 
-You tidy your room for pocket money, and everything you buy with it either helps you tidy or makes a new kind of mess.
+You tidy your room for pocket money, buy tools with it, and need them, because every new home brings a new toy that makes more mess.
 
-## Why you would buy things that make mess
+## Why mess is good
 
-Mess is your income. An empty room earns nothing.
-
-- **Toys** produce mess, and mess pays. Better toys drop more valuable mess.
-- **Helpers** let you keep up with it.
-- Too many toys and the room drowns. Too many helpers and there is nothing left to earn.
-
-The player keeps steering between those two.
+Mess is your income. An empty room earns nothing, and wilder toys drop more valuable mess. The tools keep you in control of it. Without them the chaos wins from about the fourth home on.
 
 ## What you do, minute to minute
 
 1. Walk over things to pick them up. They stack into a wobbling tower in your arms.
 2. Carry them to the right place: clothes to the laundry basket, books to the shelf, toys to the toy box, rubbish to the bin.
 3. Each correct item pays coins. Several in a row build a combo.
-4. Spend the coins in the shop, then deal with what you bought.
+4. Spend the coins on tools from the wish list.
 
 **Chaos meter.** It rises with the mess on the floor. A tidy room pays a bonus; a very messy one slows you down and pays less. There is no game over.
 
@@ -39,15 +33,17 @@ The player keeps steering between those two.
 | Better boxes and shelves | Higher pay per item |
 | Robot vacuum | Collects crumbs and rubbish by itself |
 
-| Makes mess | What it leaves behind |
-|---|---|
-| Building bricks | Bricks everywhere; slow you down when stepped on |
-| Craft table | Paper scraps and pens |
-| Toy car track | Cars that shoot across the room |
-| Snack corner | Crumbs, wrappers, apple cores |
-| Pet | Steals socks and carries them off |
+Toys are not for sale. They come with the homes, so the difficulty rises by itself: every one of the first five homes brings a new toy, and each toy gets wilder every second home.
 
-Some purchases get in each other's way. The pet rides the robot vacuum, for example, and scatters what it collected.
+| Toy, from home | What it leaves behind |
+|---|---|
+| 1 Building bricks | Bricks everywhere; slow you down when stepped on. The brick box takes them back. |
+| 2 Craft table | Paper balls and books |
+| 3 Car track | Cars that shoot across the room. The track takes them back. |
+| 4 Snack corner | Wrappers, cans, apple cores |
+| 5 Pet | Steals socks and carries them off |
+
+Some of these get in each other's way. The pet rides the robot vacuum, for example, and scatters what it collected.
 
 ## Homes: random, and bigger every time
 

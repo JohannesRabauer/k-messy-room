@@ -1,20 +1,22 @@
 # Messy Room / Chaos im Kinderzimmer
 
-Tidy your room, earn pocket money, and spend it on things that help you tidy or make new chaos. A 3D game for phones and computers, in German and English (it follows the browser).
+Tidy your room, earn pocket money, and spend it on tools that help you with the next chaos. A 3D game for phones and computers, in German and English (it follows the browser).
 
 **Play: https://johannesrabauer.github.io/k-messy-room/**
 
 ## How it works
 
 - Walk over things to pick them up, and take them to the place with the same sign. Several in a row build a combo.
-- Tools help you tidy. Toys make mess, and mess brings money.
+- Every home brings a new toy that makes its own mess, and mess brings money. The older toys get wilder. The tools on the wish list keep you in control.
+- Building bricks and toy cars can also go back to the brick box and the car track.
 - Every minute there is a room check. The tidier the room, the more stars. In a hurry, shove everything under the bed, until it bursts.
 - Enough stars unlock the next home. Every home is random: one room, several rooms, two storeys, and from the seventh home on an endless mix.
 
 | | Phone | Computer |
 |---|---|---|
 | Walk | Drag anywhere | WASD, arrow keys, or hold the mouse button |
-| Dash / under the bed | Round button | Space |
+| Dash | Blue button | Space |
+| Under the bed | Red button beside the bed | F |
 | Wish list (shop) | Button | E |
 | Pause | ☰ | Esc |
 
