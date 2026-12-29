@@ -4,6 +4,7 @@ export function h<K extends keyof HTMLElementTagNameMap>(tag: K, props: Record<s
   const e = document.createElement(tag);
   for (const [k, v] of Object.entries(props)) {
     if (k === 'class') e.className = v; else if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
+    else if (k.startsWith('aria-')) e.setAttribute(k, String(v)); // These need the words "true" and "false".
     else if (k === 'style') e.style.cssText = v; else if (v === true) e.setAttribute(k, ''); else if (v !== false && v != null) e.setAttribute(k, String(v));
   }
   e.append(...kids.filter((c): c is Node | string => c !== null && c !== false && c !== undefined));
